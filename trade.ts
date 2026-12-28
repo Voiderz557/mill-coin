@@ -126,7 +126,7 @@ async function swap(buy:boolean) {
   const inMint=buy?WSOL:MILL, outMint=buy?MILL:WSOL;
   const front=inMint.equals(m0);
   const inDecimals=front?d0:d1, outDecimals=front?d1:d0;
-  const amountIn=buy?B(BUY_LAMPORTS):B(SELL_TOKENS)*B(10)**B(inDecimals);
+  const amountIn=buy?B(BUY_LAMPORTS):B(SELL_TOKENS)*B("1" + "0".repeat(inDecimals));
   const rin=front?reserve0:reserve1, rout=front?reserve1:reserve0;
   const net=amountIn-ceilDiv(amountIn*(tradeRate+creatorRate),DENOM);
   if(net<=ZERO) throw new Error("Trade too small");
