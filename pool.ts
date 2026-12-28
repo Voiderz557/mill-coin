@@ -80,7 +80,7 @@ const solAta = ata(WSOL);
 const [millAccount, solAccount, walletLamports] = await Promise.all([
   connection.getAccountInfo(millAta), connection.getAccountInfo(solAta), connection.getBalance(wallet)
 ]);
-if (!millAccount || !millAccount.owner.equals(TOKEN) || read64(millAccount.data,64) < millRaw)
+if (!millAccount || !millAccount.owner.equals(TOKEN) || millAccount.data.length < 72 || Buffer.compare(Buffer.from(millAccount.data.subarray(64,72)).reverse(), u64(millRaw).reverse()) < 0)
   throw new Error("Not enough MILL in the connected wallet's associated account.");
 if (solAccount && !solAccount.owner.equals(TOKEN)) throw new Error("Unexpected wrapped SOL account");
 const oldWrapped = solAccount ? read64(solAccount.data,64) : 0;
@@ -128,9 +128,11 @@ console.log("PREVIEW SUCCESS. No transaction submitted yet.");
 console.log("Pool address:", pool.toBase58());
 console.log("LP token mint:", lp.toBase58());
 if (EXECUTE) {
+  const signingBlockhash = await connection.getLatestBlockhash();
+  tx.recentBlockhash = signingBlockhash.blockhash;
   const signed = await pg.wallet.signTransaction(tx);
   const signature = await connection.sendRawTransaction(signed.serialize());
-  const result = await connection.confirmTransaction({signature,...latest}, "confirmed");
+  const result = await connection.confirmTransaction({signature,...signingBlockhash}, "confirmed");
   if (result.value.err) throw new Error(JSON.stringify(result.value.err));
   console.log("POOL CREATED:", pool.toBase58());
   console.log("Explorer: https://explorer.solana.com/address/" + pool.toBase58() + "?cluster=devnet");
